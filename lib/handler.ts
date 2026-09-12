@@ -32,9 +32,16 @@ export async function handleStreakRequest(
     : 10;
   const timezone = searchParams.get("timezone") || undefined;
 
+  const forceRefresh =
+    searchParams.get("refresh") === "true" ||
+    searchParams.has("_v") ||
+    searchParams.get("cache") === "false";
+
   const headers = {
     "Content-Type": "image/svg+xml; charset=utf-8",
-    "Cache-Control": "public, max-age=14400, s-maxage=14400, stale-while-revalidate=86400",
+    "Cache-Control": forceRefresh
+      ? "no-cache, no-store, must-revalidate, max-age=0"
+      : "public, max-age=14400, s-maxage=14400, stale-while-revalidate=86400",
     "Access-Control-Allow-Origin": "*",
   };
 
@@ -47,7 +54,7 @@ export async function handleStreakRequest(
   }
 
   try {
-    const userData = await fetchUserContributions(username);
+    const userData = await fetchUserContributions(username, forceRefresh);
     const stats = calculateStreaks(userData, timezone);
 
     const svg = renderStreakCard(stats, {
@@ -80,9 +87,16 @@ export async function handleOverviewStatsRequest(
     ? parseInt(searchParams.get("border_radius")!, 10)
     : 12;
 
+  const forceRefresh =
+    searchParams.get("refresh") === "true" ||
+    searchParams.has("_v") ||
+    searchParams.get("cache") === "false";
+
   const headers = {
     "Content-Type": "image/svg+xml; charset=utf-8",
-    "Cache-Control": "public, max-age=14400, s-maxage=14400, stale-while-revalidate=86400",
+    "Cache-Control": forceRefresh
+      ? "no-cache, no-store, must-revalidate, max-age=0"
+      : "public, max-age=14400, s-maxage=14400, stale-while-revalidate=86400",
     "Access-Control-Allow-Origin": "*",
   };
 
@@ -94,7 +108,7 @@ export async function handleOverviewStatsRequest(
   try {
     const { fetchUserOverviewStats } = await import("./github");
     const { renderOverviewCard } = await import("./cards/overview");
-    const stats = await fetchUserOverviewStats(username);
+    const stats = await fetchUserOverviewStats(username, forceRefresh);
     const svg = renderOverviewCard(stats, { theme, hideBorder, borderRadius });
     return new NextResponse(svg, { status: 200, headers });
   } catch (error: unknown) {
@@ -119,9 +133,16 @@ export async function handleLanguagesRequest(
     ? parseInt(searchParams.get("border_radius")!, 10)
     : 12;
 
+  const forceRefresh =
+    searchParams.get("refresh") === "true" ||
+    searchParams.has("_v") ||
+    searchParams.get("cache") === "false";
+
   const headers = {
     "Content-Type": "image/svg+xml; charset=utf-8",
-    "Cache-Control": "public, max-age=14400, s-maxage=14400, stale-while-revalidate=86400",
+    "Cache-Control": forceRefresh
+      ? "no-cache, no-store, must-revalidate, max-age=0"
+      : "public, max-age=14400, s-maxage=14400, stale-while-revalidate=86400",
     "Access-Control-Allow-Origin": "*",
   };
 
@@ -133,7 +154,7 @@ export async function handleLanguagesRequest(
   try {
     const { fetchUserLanguages } = await import("./github");
     const { renderLanguagesCard } = await import("./cards/languages");
-    const languages = await fetchUserLanguages(username);
+    const languages = await fetchUserLanguages(username, forceRefresh);
     const svg = renderLanguagesCard(languages, { theme, hideBorder, borderRadius });
     return new NextResponse(svg, { status: 200, headers });
   } catch (error: unknown) {

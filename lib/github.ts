@@ -118,14 +118,17 @@ interface YearCalendar {
 }
 
 export async function fetchUserContributions(
-  username: string
+  username: string,
+  forceRefresh: boolean = false
 ): Promise<UserContributionData> {
   const normalizedUser = username.toLowerCase().trim();
 
   // Check cache
-  const cached = cache.get(normalizedUser);
-  if (cached && Date.now() < cached.expiresAt) {
-    return cached.data;
+  if (!forceRefresh) {
+    const cached = cache.get(normalizedUser);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
   }
 
   // 1. Initial query: get user creation date and available contribution years
@@ -247,15 +250,20 @@ export interface UserOverviewStats {
 
 const overviewCache = new Map<string, { data: UserOverviewStats; expiresAt: number }>();
 
-export async function fetchUserOverviewStats(username: string): Promise<UserOverviewStats> {
+export async function fetchUserOverviewStats(
+  username: string,
+  forceRefresh: boolean = false
+): Promise<UserOverviewStats> {
   const normalizedUser = username.toLowerCase().trim();
-  const cached = overviewCache.get(normalizedUser);
-  if (cached && Date.now() < cached.expiresAt) {
-    return cached.data;
+  if (!forceRefresh) {
+    const cached = overviewCache.get(normalizedUser);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
   }
 
   // Fetch all-time lifetime contribution and commit totals across all years
-  const contributionData = await fetchUserContributions(username);
+  const contributionData = await fetchUserContributions(username, forceRefresh);
 
   const query = `
     query ($login: String!) {
@@ -312,11 +320,16 @@ export interface UserLanguage {
 
 const langCache = new Map<string, { data: UserLanguage[]; expiresAt: number }>();
 
-export async function fetchUserLanguages(username: string): Promise<UserLanguage[]> {
+export async function fetchUserLanguages(
+  username: string,
+  forceRefresh: boolean = false
+): Promise<UserLanguage[]> {
   const normalizedUser = username.toLowerCase().trim();
-  const cached = langCache.get(normalizedUser);
-  if (cached && Date.now() < cached.expiresAt) {
-    return cached.data;
+  if (!forceRefresh) {
+    const cached = langCache.get(normalizedUser);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
   }
 
   const query = `

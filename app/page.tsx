@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Flame,
   Sparkles,
@@ -85,13 +85,101 @@ const THEMES = [
 
 export default function Home() {
   const [activeModule, setActiveModule] = useState<StatModuleId>("streak");
-  const [username, setUsername] = useState("tahsin005");
+  const [inputUsername, setInputUsername] = useState("tahsin005");
+  const [appliedUsername, setAppliedUsername] = useState("tahsin005");
   const [theme, setTheme] = useState("liquid_glass");
   const [hideBorder, setHideBorder] = useState(false);
   const [borderRadius, setBorderRadius] = useState(12);
   const [copiedType, setCopiedType] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [imgKey, setImgKey] = useState(0);
+  const [batchKey, setBatchKey] = useState<number>(0);
+  const [cardLoaded, setCardLoaded] = useState<Record<string, boolean>>({});
+
+  const preloadAllCards = async (
+    user: string,
+    t: string,
+    hb: boolean,
+    br: number,
+    key: number
+  ) => {
+    if (!user) return;
+    setLoading(true);
+    setCardLoaded({});
+    const endpoints = ["/api/streak", "/api/stats", "/api/top-langs"];
+    const promises = endpoints.map((ep) => {
+      const params = new URLSearchParams();
+      params.set("user", user);
+      if (t !== "default") params.set("theme", t);
+      if (hb) params.set("hide_border", "true");
+      if (br !== 10) params.set("border_radius", br.toString());
+      params.set("_v", key.toString());
+      params.set("refresh", "true");
+
+      const url = `${ep}?${params.toString()}`;
+      return fetch(url)
+        .then(() => {
+          return new Promise<void>((resolve) => {
+            const img = new window.Image();
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+            img.src = url;
+          });
+        })
+        .catch((err) => {
+          console.error(`Preload failed for ${ep}:`, err);
+        });
+    });
+
+    await Promise.all(promises);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    const initialKey = Date.now();
+    setBatchKey(initialKey);
+    preloadAllCards("tahsin005", "liquid_glass", false, 12, initialKey);
+  }, []);
+
+  const handleGenerate = () => {
+    const clean = inputUsername.trim();
+    if (!clean) return;
+    const nextKey = Date.now();
+    setAppliedUsername(clean);
+    setBatchKey(nextKey);
+    preloadAllCards(clean, theme, hideBorder, borderRadius, nextKey);
+  };
+
+  const handleModuleSelect = (id: StatModuleId) => {
+    setActiveModule(id);
+    // Instant tab switch! All 3 cards are already pre-generated & cached
+  };
+
+  const handleRefresh = () => {
+    const nextKey = Date.now();
+    setBatchKey(nextKey);
+    preloadAllCards(appliedUsername, theme, hideBorder, borderRadius, nextKey);
+  };
+
+  const handleThemeSelect = (newTheme: string) => {
+    setTheme(newTheme);
+    const nextKey = Date.now();
+    setBatchKey(nextKey);
+    preloadAllCards(appliedUsername, newTheme, hideBorder, borderRadius, nextKey);
+  };
+
+  const handleBorderRadiusChange = (newRadius: number) => {
+    setBorderRadius(newRadius);
+    const nextKey = Date.now();
+    setBatchKey(nextKey);
+    preloadAllCards(appliedUsername, theme, hideBorder, newRadius, nextKey);
+  };
+
+  const handleHideBorderChange = (checked: boolean) => {
+    setHideBorder(checked);
+    const nextKey = Date.now();
+    setBatchKey(nextKey);
+    preloadAllCards(appliedUsername, theme, checked, borderRadius, nextKey);
+  };
 
   const origin =
     typeof window !== "undefined" && window.location.origin
@@ -100,7 +188,7 @@ export default function Home() {
   const currentModule = STAT_MODULES.find((m) => m.id === activeModule)!;
 
   const queryParams = new URLSearchParams();
-  if (username) queryParams.set("user", username);
+  if (appliedUsername) queryParams.set("user", appliedUsername);
   if (theme !== "default") queryParams.set("theme", theme);
   if (hideBorder) queryParams.set("hide_border", "true");
   if (borderRadius !== 10) queryParams.set("border_radius", borderRadius.toString());
@@ -108,18 +196,13 @@ export default function Home() {
   const apiPath = `${currentModule.endpoint}?${queryParams.toString()}`;
   const fullUrl = origin ? `${origin}${apiPath}` : apiPath;
 
-  const markdownCode = `[![${currentModule.name}](${fullUrl})](https://github.com/${username || "username"})`;
-  const htmlCode = `<a href="https://github.com/${username || "username"}">\n  <img src="${fullUrl}" alt="${currentModule.name}" />\n</a>`;
+  const markdownCode = `[![${currentModule.name}](${fullUrl})](https://github.com/${appliedUsername || "username"})`;
+  const htmlCode = `<a href="https://github.com/${appliedUsername || "username"}">\n  <img src="${fullUrl}" alt="${currentModule.name}" />\n</a>`;
 
   const copyToClipboard = (text: string, type: string) => {
     navigator.clipboard.writeText(text);
     setCopiedType(type);
     setTimeout(() => setCopiedType(null), 2200);
-  };
-
-  const handleRefresh = () => {
-    setLoading(true);
-    setImgKey((prev) => prev + 1);
   };
 
   return (
@@ -202,10 +285,7 @@ export default function Home() {
               return (
                 <button
                   key={mod.id}
-                  onClick={() => {
-                    setActiveModule(mod.id);
-                    setImgKey((prev) => prev + 1);
-                  }}
+                  onClick={() => handleModuleSelect(mod.id)}
                   className={`flex-1 min-w-[120px] sm:min-w-[140px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-display font-semibold transition-all duration-300 cursor-pointer ${
                     isSelected
                       ? "bg-primary text-white shadow-lg shadow-primary/30 border border-white/20"
@@ -251,21 +331,84 @@ export default function Home() {
           <div className="glass-card glass-shimmer w-full p-6 sm:p-12 rounded-3xl flex flex-col items-center justify-center min-h-[290px] relative group overflow-hidden border border-white/10 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.15),0_12px_40px_rgba(0,0,0,0.5)]">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,hsl(272_80%_55%/0.12),transparent_70%)] pointer-events-none" />
 
-            <div className="relative z-10 transition-all duration-500 group-hover:scale-[1.02]">
+            {loading && currentModule.active && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-background/50 backdrop-blur-sm transition-all duration-300">
+                <div className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-card/90 border border-primary/40 shadow-2xl shadow-primary/25 animate-pulse">
+                  <RefreshCw className="w-4 h-4 text-primary animate-spin" />
+                  <span className="font-display text-xs font-semibold text-foreground tracking-wide">
+                    Generating All Cards for @{appliedUsername}...
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div
+              className={`relative z-10 w-full flex items-center justify-center transition-all duration-500 group-hover:scale-[1.02] ${
+                loading ? "opacity-35 filter blur-[1px]" : "opacity-100 filter-none"
+              }`}
+            >
               {currentModule.active ? (
-                username ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    key={`${activeModule}-${imgKey}`}
-                    src={`${apiPath}&_v=${imgKey}`}
-                    alt={`${currentModule.name} for ${username}`}
-                    onLoad={() => setLoading(false)}
-                    onError={() => setLoading(false)}
-                    className="max-w-full h-auto rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] border border-white/10 transition-all duration-500 group-hover:shadow-[0_0_35px_rgba(139,50,232,0.35)]"
-                  />
+                appliedUsername ? (
+                  <div className="relative w-full max-w-[495px] flex items-center justify-center min-h-[195px]">
+                    {STAT_MODULES.filter((m) => m.active).map((mod) => {
+                      const isCurrent = activeModule === mod.id;
+                      const modQueryParams = new URLSearchParams();
+                      if (appliedUsername) modQueryParams.set("user", appliedUsername);
+                      if (theme !== "default") modQueryParams.set("theme", theme);
+                      if (hideBorder) modQueryParams.set("hide_border", "true");
+                      if (borderRadius !== 10)
+                        modQueryParams.set("border_radius", borderRadius.toString());
+                      const modApiPath = `${mod.endpoint}?${modQueryParams.toString()}`;
+                      const isLoaded = !!cardLoaded[mod.id];
+
+                      return (
+                        <div
+                          key={`${mod.id}-${appliedUsername}-${batchKey}`}
+                          className={`w-full flex items-center justify-center transition-all duration-300 ${
+                            isCurrent
+                              ? "relative opacity-100 z-10 pointer-events-auto scale-100"
+                              : "absolute inset-0 opacity-0 z-0 pointer-events-none scale-[0.98]"
+                          }`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`${modApiPath}&_v=${batchKey}&refresh=true`}
+                            alt={`${mod.name} for ${appliedUsername}`}
+                            onLoad={() => {
+                              setCardLoaded((prev) => ({ ...prev, [mod.id]: true }));
+                              if (isCurrent) setLoading(false);
+                            }}
+                            onError={() => {
+                              setCardLoaded((prev) => ({ ...prev, [mod.id]: true }));
+                              if (isCurrent) setLoading(false);
+                            }}
+                            className={`max-w-full h-auto rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] border border-white/10 transition-all duration-500 group-hover:shadow-[0_0_35px_rgba(139,50,232,0.35)] ${
+                              isLoaded ? "opacity-100" : "opacity-0"
+                            }`}
+                          />
+                        </div>
+                      );
+                    })}
+
+                    {!cardLoaded[activeModule] && (
+                      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center w-full min-h-[195px] rounded-2xl bg-card/60 border border-white/10 backdrop-blur-md animate-pulse">
+                        <div className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-card/90 border border-primary/40 shadow-2xl shadow-primary/20">
+                          <RefreshCw size={16} className="text-primary animate-spin" />
+                          <div className="flex flex-col">
+                            <span className="font-display text-xs font-semibold text-foreground">
+                              Rendering {currentModule.name}...
+                            </span>
+                            <span className="font-display text-[10px] text-muted-foreground">
+                              Instant graphics compilation
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div className="text-muted-foreground font-display text-sm py-12">
-                    Enter a GitHub username below to generate your card
+                    Enter a GitHub username below and click Generate Cards
                   </div>
                 )
               ) : (
@@ -288,34 +431,61 @@ export default function Home() {
 
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="glass-card glass-hover p-6 rounded-2xl flex flex-col gap-4 border border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20 text-primary">
-                <Terminal size={16} />
-              </div>
-              <div>
-                <h3 className="font-display text-[16px] font-semibold text-foreground/90">
-                  Target Username
-                </h3>
-                <span className="text-[11px] font-display text-muted-foreground">
-                  GitHub user handle
-                </span>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20 text-primary">
+                  <Terminal size={16} />
+                </div>
+                <div>
+                  <h3 className="font-display text-[16px] font-semibold text-foreground/90">
+                    Target Username
+                  </h3>
+                  <span className="text-[11px] font-display text-muted-foreground">
+                    Active: <span className="text-accent-3 font-mono font-medium">@{appliedUsername}</span>
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-foreground/40 font-mono text-sm">
-                @
-              </span>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. tahsin005"
-                className="w-full bg-white/5 border border-white/10 rounded-xl pl-8 pr-4 py-2.5 font-display text-sm text-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/40 placeholder:text-foreground/30 transition-all shadow-inner"
-              />
+            <div className="flex flex-col gap-3">
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-foreground/40 font-mono text-sm">
+                  @
+                </span>
+                <input
+                  type="text"
+                  value={inputUsername}
+                  onChange={(e) => setInputUsername(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleGenerate();
+                  }}
+                  placeholder="e.g. tahsin005"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl pl-8 pr-4 py-2.5 font-display text-sm text-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/40 placeholder:text-foreground/30 transition-all shadow-inner"
+                />
+              </div>
+
+              <button
+                onClick={handleGenerate}
+                disabled={loading || !inputUsername.trim()}
+                className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-display font-semibold transition-all duration-300 cursor-pointer ${
+                  inputUsername.trim().toLowerCase() !== appliedUsername.toLowerCase()
+                    ? "bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/40 border border-white/25 animate-pulse ring-2 ring-primary/40"
+                    : "bg-white/10 hover:bg-white/15 text-foreground/90 border border-white/10 hover:border-white/20"
+                } disabled:opacity-40 disabled:cursor-not-allowed`}
+              >
+                <Sparkles size={14} className={loading ? "animate-spin text-primary" : "text-accent-3"} />
+                <span>
+                  {loading
+                    ? "Generating All 3 Cards..."
+                    : inputUsername.trim().toLowerCase() !== appliedUsername.toLowerCase()
+                    ? `Generate Cards for @${inputUsername.trim()}`
+                    : "Regenerate All Cards"}
+                </span>
+              </button>
             </div>
+
             <p className="text-[11px] font-display text-muted-foreground leading-relaxed">
-              Updates all card types automatically via GraphQL with token pooling.
+              Generates and caches Streak, Overview, and Top Languages cards together. Switch tabs instantly with zero delay.
             </p>
           </div>
 
@@ -338,7 +508,7 @@ export default function Home() {
               {THEMES.map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => setTheme(t.id)}
+                  onClick={() => handleThemeSelect(t.id)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-display font-medium border transition-all text-left cursor-pointer ${
                     theme === t.id
                       ? "border-primary/80 bg-primary/20 text-white shadow-lg shadow-primary/20"
@@ -380,7 +550,7 @@ export default function Home() {
                 min="0"
                 max="24"
                 value={borderRadius}
-                onChange={(e) => setBorderRadius(Number(e.target.value))}
+                onChange={(e) => handleBorderRadiusChange(Number(e.target.value))}
                 className="w-full accent-primary cursor-pointer"
               />
 
@@ -388,7 +558,7 @@ export default function Home() {
                 <input
                   type="checkbox"
                   checked={hideBorder}
-                  onChange={(e) => setHideBorder(e.target.checked)}
+                  onChange={(e) => handleHideBorderChange(e.target.checked)}
                   className="w-4 h-4 rounded border-white/20 bg-white/10 accent-primary cursor-pointer"
                 />
                 <span className="text-xs font-display font-medium text-foreground/80">
@@ -587,10 +757,7 @@ export default function Home() {
           {STAT_MODULES.filter((m) => m.active).map((mod) => (
             <button
               key={mod.id}
-              onClick={() => {
-                setActiveModule(mod.id);
-                setImgKey((prev) => prev + 1);
-              }}
+              onClick={() => handleModuleSelect(mod.id)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-medium transition-all cursor-pointer ${
                 activeModule === mod.id
                   ? "bg-primary text-white shadow-md shadow-primary/30"
