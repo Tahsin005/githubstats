@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+:root {
+  --background: 248 50% 6%;
+  --foreground: 220 25% 92%;
+  --card: 246 45% 12%;
+  --card-foreground: 220 25% 92%;
+  --popover: 246 45% 12%;
+  --popover-foreground: 220 25% 92%;
+  --primary: 272 80% 55%;
+  --primary-foreground: 248 50% 6%;
+  --secondary: 246 35% 18%;
+  --secondary-foreground: 220 25% 92%;
+  --muted: 246 35% 18%;
+  --muted-foreground: 228 15% 55%;
+  --accent: 272 80% 55%;
+  --accent-foreground: 248 50% 6%;
+  --accent-2: 285 85% 65%;
+  --accent-3: 258 90% 70%;
+  --success: 160 84% 39%;
+  --destructive: 0 85% 60%;
+  --border: 255 30% 30%;
+  --input: 246 35% 18%;
+  --ring: 272 80% 55%;
+  --radius: 0.75rem;
+  --code-bg: 250 45% 8%;
+  --cursor: 272 80% 55%;
+
+  /* Composite tokens */
+  --gradient-primary: linear-gradient(135deg, hsl(272 80% 55%), hsl(258 90% 70%));
+  --gradient-glow: radial-gradient(circle at center, hsl(272 80% 55% / 0.3), transparent 70%);
+  --shadow-glow: 0 0 30px hsl(272 80% 55% / 0.25);
+  --shadow-code: 0 4px 20px hsl(250 40% 6% / 0.8);
+}
+
+@theme {
+  --font-display: var(--font-display, "Space Grotesk", sans-serif);
+  --font-body: var(--font-body, "Inter", sans-serif);
+  --font-mono: var(--font-mono, "JetBrains Mono", monospace);
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-accent-2: hsl(var(--accent-2));
+  --color-accent-3: hsl(var(--accent-3));
+  --color-success: hsl(var(--success));
+  --color-destructive: hsl(var(--destructive));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-code-bg: hsl(var(--code-bg));
+}
+
+body {
+  font-family: var(--font-body, "Inter", sans-serif);
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-color: hsl(var(--background));
+  pointer-events: none;
+  z-index: -2;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display, "Space Grotesk", sans-serif);
+  letter-spacing: -0.02em;
+}
+
+/* =========================================================
+   Glassmorphism Utility Classes
+   ========================================================= */
+
+.glass-panel {
+  background: hsl(var(--background) / 0.75);
+  backdrop-filter: blur(50px);
+  -webkit-backdrop-filter: blur(50px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.15),
+    0 8px 32px rgba(0, 0, 0, 0.45);
+  border-radius: 1rem;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(60px);
+  -webkit-backdrop-filter: blur(60px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.12),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+  border-radius: 1rem;
+  transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-hover {
+  transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-hover:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.25),
+    0 16px 48px rgba(0, 0, 0, 0.55);
+  transform: translateY(-6px);
+}
+
+.glass-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 60%
+  );
+  transform: translateX(-100%) skewX(-15deg);
+  pointer-events: none;
+}
+
+.glass-shimmer:hover::after {
+  animation: shimmer 0.9s ease forwards;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%) skewX(-15deg);
+  }
+  100% {
+    transform: translateX(200%) skewX(-15deg);
+  }
+}
+
+@keyframes blob {
+  0% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate(30px, -50px) scale(1.1);
+  }
+  66% {
+    transform: translate(-20px, 20px) scale(0.9);
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+.animate-blob {
+  animation: blob 15s infinite alternate ease-in-out;
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+.animate-float.delay-100 {
+  animation-delay: 0.3s;
+}
+.animate-float.delay-300 {
+  animation-delay: 0.9s;
+}
+.animate-float.delay-500 {
+  animation-delay: 1.5s;
+}
+
+.gradient-text {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.25);
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.5);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.25) transparent;
+}

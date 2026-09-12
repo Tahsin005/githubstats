@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <defs>
+    <linearGradient id="flameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c04dee" />
+      <stop offset="50%" stop-color="#8b32e8" />
+      <stop offset="100%" stop-color="#0eb877" />
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b32e8" />
+      <stop offset="100%" stop-color="#2a2244" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background squircle -->
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="#0e0d1b" stroke="url(#borderGrad)" stroke-width="1.5" />
+
+  <!-- Outer halo ring -->
+  <circle cx="16" cy="16" r="10" stroke="#8b32e8" stroke-width="1.5" stroke-dasharray="50 12" stroke-linecap="round" opacity="0.6" />
+
+  <!-- Flame glyph -->
+  <path
+    d="M16 6C15.2 7.8 14.1 9.1 12.5 10.4C10.9 11.7 10 13.7 10 15.8C10 19.4 12.7 22.2 16 22.2C19.3 22.2 22 19.4 22 15.8C22 13.2 20.4 11.1 18.7 9.8C18.2 11.1 17.4 12 16.5 12.4C16.1 10.6 16.1 8.5 16 6Z"
+    fill="url(#flameGrad)"
+  />
+
+  <!-- Inner flame lick -->
+  <path
+    d="M16 13C15.4 14 14.8 14.8 14 15.6C13.2 16.4 12.8 17.5 12.8 18.6C12.8 20.4 14.2 21.8 16 21.8C17.8 21.8 19.2 20.4 19.2 18.6C19.2 17.2 18.4 16.1 17.5 15.3C17.3 16 16.8 16.5 16.4 16.8C16.1 15.9 16.1 14.5 16 13Z"
+    fill="#0e0d1b"
+    opacity="0.9"
+  />
+</svg>
