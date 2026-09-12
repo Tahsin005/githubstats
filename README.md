@@ -60,8 +60,8 @@ Pass `?theme=<theme_name>`:
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone https://github.com/YOUR_USERNAME/github-stats.git
-cd github-stats
+git clone https://github.com/Tahsin005/githubstats.git
+cd githubstats
 npm install
 ```
 

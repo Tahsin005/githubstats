@@ -246,7 +246,7 @@ export default function Home() {
 
           <div className="flex items-center gap-3">
             <a
-              href="https://github.com/tahsin005"
+              href="https://github.com/Tahsin005/githubstats"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 border border-border/70 text-foreground px-3.5 py-1.5 rounded-full text-xs font-semibold hover:border-primary/60 hover:text-primary transition-colors cursor-pointer"
