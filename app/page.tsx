@@ -93,7 +93,10 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [imgKey, setImgKey] = useState(0);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin =
+    typeof window !== "undefined" && window.location.origin
+      ? window.location.origin
+      : "https://githubstatsstudio.vercel.app";
   const currentModule = STAT_MODULES.find((m) => m.id === activeModule)!;
 
   const queryParams = new URLSearchParams();

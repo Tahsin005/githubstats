@@ -20,9 +20,13 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GitHub Stats",
+  metadataBase: new URL("https://githubstatsstudio.vercel.app"),
+  title: "GitHub Stats Studio",
   description:
-    "Generate dynamic, high-resolution GitHub contribution and streak stats cards.",
+    "Generate dynamic, high-resolution GitHub contribution and streak stats cards with Liquid Glass aesthetics.",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
