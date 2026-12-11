@@ -1,6 +1,6 @@
 # ⚡ GitHub Stats Studio
 
-A high-performance, dynamic GitHub profile stats suite built with **Next.js**, **GitHub GraphQL API**, and the **Liquid Glass Design System**. Display your contribution streaks, overview metrics, and most used languages directly on your GitHub profile README.
+A high-performance, dynamic GitHub profile stats suite built with **Next.js**, **GitHub GraphQL API**, and the **Liquid Glass Design System**. Display your contribution streaks, overview metrics, most used languages, and activity graph directly on your GitHub profile README.
 
 🌐 **Live Studio:** [https://githubstatsstudio.vercel.app](https://githubstatsstudio.vercel.app)
 
@@ -21,6 +21,11 @@ A high-performance, dynamic GitHub profile stats suite built with **Next.js**, *
 ### 3. 💻 Top Languages (`/api/top-langs`)
 ```markdown
 [![Top Languages](https://githubstatsstudio.vercel.app/api/top-langs?user=YOUR_USERNAME)](https://github.com/YOUR_USERNAME)
+```
+
+### 4. 📈 Activity Graph (`/api/activity`)
+```markdown
+[![Activity Graph](https://githubstatsstudio.vercel.app/api/activity?user=YOUR_USERNAME)](https://github.com/YOUR_USERNAME)
 ```
 
 ---
@@ -48,6 +53,7 @@ Pass `?theme=<theme_name>`:
 | `theme` | `string` | `liquid_glass` | Preset theme name |
 | `hide_border` | `boolean` | `false` | Set to `true` to hide the card border |
 | `border_radius` | `number` | `12` | Border radius in pixels |
+| `days` | `number` | `30` | Day window for `/api/activity` (`7`–`90`) |
 | `timezone` | `string` | `UTC` | IANA timezone (e.g. `Asia/Dhaka`, `America/New_York`) |
 | `bg_color` | `hex` | — | Custom background color (without `#`) |
 | `ring_color` | `hex` | — | Custom streak ring color (without `#`) |

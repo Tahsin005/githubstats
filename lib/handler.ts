@@ -164,3 +164,51 @@ export async function handleLanguagesRequest(
     return new NextResponse(errorSvg, { status: 200, headers });
   }
 }
+
+export async function handleActivityRequest(
+  req: NextRequest,
+  usernameParam?: string
+): Promise<NextResponse> {
+  const { searchParams } = new URL(req.url);
+  const username = usernameParam || searchParams.get("user") || searchParams.get("username");
+
+  const themeName = searchParams.get("theme") || "liquid_glass";
+  const theme = resolveTheme(themeName);
+  const hideBorder = searchParams.get("hide_border") === "true";
+  const borderRadius = searchParams.get("border_radius")
+    ? parseInt(searchParams.get("border_radius")!, 10)
+    : 12;
+  const days = searchParams.get("days")
+    ? parseInt(searchParams.get("days")!, 10)
+    : 30;
+
+  const forceRefresh =
+    searchParams.get("refresh") === "true" ||
+    searchParams.has("_v") ||
+    searchParams.get("cache") === "false";
+
+  const headers = {
+    "Content-Type": "image/svg+xml; charset=utf-8",
+    "Cache-Control": forceRefresh
+      ? "no-cache, no-store, must-revalidate, max-age=0"
+      : "public, max-age=14400, s-maxage=14400, stale-while-revalidate=86400",
+    "Access-Control-Allow-Origin": "*",
+  };
+
+  if (!username) {
+    const errorSvg = renderErrorCard('Missing "user" parameter', theme);
+    return new NextResponse(errorSvg, { status: 200, headers });
+  }
+
+  try {
+    const { renderActivityCard } = await import("./cards/activity");
+    const userData = await fetchUserContributions(username, forceRefresh);
+    const svg = renderActivityCard(userData, { theme, hideBorder, borderRadius, days });
+    return new NextResponse(svg, { status: 200, headers });
+  } catch (error: unknown) {
+    console.error(`Activity graph error for "${username}":`, error);
+    const message = error instanceof Error ? error.message : "Failed to fetch activity data";
+    const errorSvg = renderErrorCard(message, theme);
+    return new NextResponse(errorSvg, { status: 200, headers });
+  }
+}

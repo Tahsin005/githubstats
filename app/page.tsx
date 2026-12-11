@@ -65,9 +65,8 @@ const STAT_MODULES: StatModule[] = [
     label: "Activity",
     endpoint: "/api/activity",
     icon: TrendingUp,
-    badge: "Roadmap",
-    description: "Visual timeline and contribution velocity breakdown.",
-    active: false,
+    description: "30-day contribution velocity curve, daily average, and peak activity.",
+    active: true,
   },
 ];
 
@@ -83,6 +82,42 @@ const THEMES = [
   { id: "light", name: "Light Mode", bg: "#ffffff", accent: "#0366d6" },
 ];
 
+const preloadAllCards = async (
+  user: string,
+  t: string,
+  hb: boolean,
+  br: number,
+  key: number
+) => {
+  if (!user) return;
+  const endpoints = ["/api/streak", "/api/stats", "/api/top-langs", "/api/activity"];
+  const promises = endpoints.map((ep) => {
+    const params = new URLSearchParams();
+    params.set("user", user);
+    if (t !== "default") params.set("theme", t);
+    if (hb) params.set("hide_border", "true");
+    if (br !== 10) params.set("border_radius", br.toString());
+    params.set("_v", key.toString());
+    params.set("refresh", "true");
+
+    const url = `${ep}?${params.toString()}`;
+    return fetch(url)
+      .then(() => {
+        return new Promise<void>((resolve) => {
+          const img = new window.Image();
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          img.src = url;
+        });
+      })
+      .catch((err) => {
+        console.error(`Preload failed for ${ep}:`, err);
+      });
+  });
+
+  await Promise.all(promises);
+};
+
 export default function Home() {
   const [activeModule, setActiveModule] = useState<StatModuleId>("streak");
   const [inputUsername, setInputUsername] = useState("tahsin005");
@@ -91,62 +126,36 @@ export default function Home() {
   const [hideBorder, setHideBorder] = useState(false);
   const [borderRadius, setBorderRadius] = useState(12);
   const [copiedType, setCopiedType] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [batchKey, setBatchKey] = useState<number>(0);
   const [cardLoaded, setCardLoaded] = useState<Record<string, boolean>>({});
 
-  const preloadAllCards = async (
-    user: string,
-    t: string,
-    hb: boolean,
-    br: number,
-    key: number
-  ) => {
+  useEffect(() => {
+    let cancelled = false;
+    preloadAllCards("tahsin005", "liquid_glass", false, 12, 0).then(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const triggerPreload = (user: string, t: string, hb: boolean, br: number) => {
     if (!user) return;
+    const nextKey = batchKey + 1;
     setLoading(true);
     setCardLoaded({});
-    const endpoints = ["/api/streak", "/api/stats", "/api/top-langs"];
-    const promises = endpoints.map((ep) => {
-      const params = new URLSearchParams();
-      params.set("user", user);
-      if (t !== "default") params.set("theme", t);
-      if (hb) params.set("hide_border", "true");
-      if (br !== 10) params.set("border_radius", br.toString());
-      params.set("_v", key.toString());
-      params.set("refresh", "true");
-
-      const url = `${ep}?${params.toString()}`;
-      return fetch(url)
-        .then(() => {
-          return new Promise<void>((resolve) => {
-            const img = new window.Image();
-            img.onload = () => resolve();
-            img.onerror = () => resolve();
-            img.src = url;
-          });
-        })
-        .catch((err) => {
-          console.error(`Preload failed for ${ep}:`, err);
-        });
+    setBatchKey(nextKey);
+    preloadAllCards(user, t, hb, br, nextKey).then(() => {
+      setLoading(false);
     });
-
-    await Promise.all(promises);
-    setLoading(false);
   };
-
-  useEffect(() => {
-    const initialKey = Date.now();
-    setBatchKey(initialKey);
-    preloadAllCards("tahsin005", "liquid_glass", false, 12, initialKey);
-  }, []);
 
   const handleGenerate = () => {
     const clean = inputUsername.trim();
     if (!clean) return;
-    const nextKey = Date.now();
     setAppliedUsername(clean);
-    setBatchKey(nextKey);
-    preloadAllCards(clean, theme, hideBorder, borderRadius, nextKey);
+    triggerPreload(clean, theme, hideBorder, borderRadius);
   };
 
   const handleModuleSelect = (id: StatModuleId) => {
@@ -155,30 +164,22 @@ export default function Home() {
   };
 
   const handleRefresh = () => {
-    const nextKey = Date.now();
-    setBatchKey(nextKey);
-    preloadAllCards(appliedUsername, theme, hideBorder, borderRadius, nextKey);
+    triggerPreload(appliedUsername, theme, hideBorder, borderRadius);
   };
 
   const handleThemeSelect = (newTheme: string) => {
     setTheme(newTheme);
-    const nextKey = Date.now();
-    setBatchKey(nextKey);
-    preloadAllCards(appliedUsername, newTheme, hideBorder, borderRadius, nextKey);
+    triggerPreload(appliedUsername, newTheme, hideBorder, borderRadius);
   };
 
   const handleBorderRadiusChange = (newRadius: number) => {
     setBorderRadius(newRadius);
-    const nextKey = Date.now();
-    setBatchKey(nextKey);
-    preloadAllCards(appliedUsername, theme, hideBorder, newRadius, nextKey);
+    triggerPreload(appliedUsername, theme, hideBorder, newRadius);
   };
 
   const handleHideBorderChange = (checked: boolean) => {
     setHideBorder(checked);
-    const nextKey = Date.now();
-    setBatchKey(nextKey);
-    preloadAllCards(appliedUsername, theme, checked, borderRadius, nextKey);
+    triggerPreload(appliedUsername, theme, checked, borderRadius);
   };
 
   const origin =
